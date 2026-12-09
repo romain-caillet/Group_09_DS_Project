@@ -1,0 +1,21 @@
+{
+  "quality": {
+    "rows": 10000,
+    "columns": 14,
+    "missing_values": 0,
+    "duplicated_rows": 0,
+    "duplicated_feature_rows": 0,
+    "unique_product_id": 10000
+  },
+  "failure_rate": 0.0339,
+  "type_chi2_p": 0.0010324110359454081,
+  "type_cramer_v": 0.03708330729742064,
+  "fail_no_mode": 9,
+  "mode_no_fail": 18,
+  "ceiling": {
+    "failures": 339,
+    "explained_by_deterministic_rules": 287,
+    "TWF_only": 43,
+    "no_mode": 9
+  }
+}

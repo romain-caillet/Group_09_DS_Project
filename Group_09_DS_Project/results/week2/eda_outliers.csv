@@ -1,0 +1,9 @@
+,n_outliers,failure_rate_in_outliers
+Air temperature [K],0,
+Process temperature [K],0,
+Rotational speed [rpm],418,0.08373205741626795
+Torque [Nm],69,0.8985507246376812
+Tool wear [min],0,
+Temp diff [K],0,
+Power [W],60,1.0
+Strain [min.Nm],20,1.0

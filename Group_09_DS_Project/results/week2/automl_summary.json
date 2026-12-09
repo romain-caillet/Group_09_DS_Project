@@ -1,0 +1,21 @@
+{
+  "winner": "Decision tree",
+  "final_params": {
+    "select__k": "all",
+    "features__mode": "physics",
+    "clf__min_samples_leaf": "5",
+    "clf__max_depth": "8",
+    "clf__criterion": "entropy",
+    "clf__class_weight": "None"
+  },
+  "final_threshold": 0.5050505050505051,
+  "final_inner_AP": 0.8672701640179481,
+  "timing_s": {
+    "Logistic regression": 98.44273900985718,
+    "Decision tree": 23.648526430130005,
+    "k-NN": 27.673644542694092,
+    "SVM (RBF)": 56.43225407600403,
+    "Gaussian NB": 22.859944581985474
+  },
+  "n_iter": 20
+}

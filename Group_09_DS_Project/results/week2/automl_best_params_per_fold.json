@@ -1,0 +1,267 @@
+{
+  "Logistic regression": [
+    {
+      "best_params": {
+        "clf__C": "0.17885301261862016",
+        "features__mode": "physics",
+        "poly": "PolynomialFeatures(include_bias=False)",
+        "select__k": "all"
+      },
+      "inner_AP": 0.6438141366246609,
+      "threshold": 0.7676769410224206
+    },
+    {
+      "best_params": {
+        "clf__C": "0.010957420145894578",
+        "features__mode": "physics",
+        "poly": "PolynomialFeatures(include_bias=False)",
+        "select__k": "all"
+      },
+      "inner_AP": 0.6215443416860248,
+      "threshold": 0.8284504848338796
+    },
+    {
+      "best_params": {
+        "clf__C": "67.32248920775338",
+        "features__mode": "physics",
+        "poly": "PolynomialFeatures(include_bias=False)",
+        "select__k": "all"
+      },
+      "inner_AP": 0.6760657100645976,
+      "threshold": 0.8181818181818182
+    },
+    {
+      "best_params": {
+        "clf__C": "0.08171653749019032",
+        "features__mode": "physics",
+        "poly": "PolynomialFeatures(include_bias=False)",
+        "select__k": "all"
+      },
+      "inner_AP": 0.6495225761026168,
+      "threshold": 0.8181841823340676
+    },
+    {
+      "best_params": {
+        "clf__C": "67.32248920775338",
+        "features__mode": "physics",
+        "poly": "PolynomialFeatures(include_bias=False)",
+        "select__k": "all"
+      },
+      "inner_AP": 0.6640788993988705,
+      "threshold": 0.8383838383838385
+    }
+  ],
+  "Decision tree": [
+    {
+      "best_params": {
+        "select__k": "all",
+        "features__mode": "physics",
+        "clf__min_samples_leaf": "5",
+        "clf__max_depth": "8",
+        "clf__criterion": "entropy",
+        "clf__class_weight": "None"
+      },
+      "inner_AP": 0.8381289047978298,
+      "threshold": 0.5050505050505051
+    },
+    {
+      "best_params": {
+        "select__k": "all",
+        "features__mode": "physics",
+        "clf__min_samples_leaf": "5",
+        "clf__max_depth": "8",
+        "clf__criterion": "entropy",
+        "clf__class_weight": "None"
+      },
+      "inner_AP": 0.8612825691053505,
+      "threshold": 0.4040404040404041
+    },
+    {
+      "best_params": {
+        "select__k": "all",
+        "features__mode": "physics",
+        "clf__min_samples_leaf": "5",
+        "clf__max_depth": "8",
+        "clf__criterion": "entropy",
+        "clf__class_weight": "None"
+      },
+      "inner_AP": 0.851830414761778,
+      "threshold": 0.38383838383838387
+    },
+    {
+      "best_params": {
+        "select__k": "all",
+        "features__mode": "physics",
+        "clf__min_samples_leaf": "5",
+        "clf__max_depth": "8",
+        "clf__criterion": "entropy",
+        "clf__class_weight": "None"
+      },
+      "inner_AP": 0.8548644067413796,
+      "threshold": 0.24242424242424243
+    },
+    {
+      "best_params": {
+        "select__k": "all",
+        "features__mode": "physics",
+        "clf__min_samples_leaf": "5",
+        "clf__max_depth": "8",
+        "clf__criterion": "entropy",
+        "clf__class_weight": "None"
+      },
+      "inner_AP": 0.8531069337719744,
+      "threshold": 0.33333333333333337
+    }
+  ],
+  "k-NN": [
+    {
+      "best_params": {
+        "clf__n_neighbors": "35",
+        "clf__weights": "distance",
+        "features__mode": "physics",
+        "select__k": "6"
+      },
+      "inner_AP": 0.6605188275758739,
+      "threshold": 0.12122683452051013
+    },
+    {
+      "best_params": {
+        "clf__n_neighbors": "44",
+        "clf__weights": "distance",
+        "features__mode": "physics",
+        "select__k": "8"
+      },
+      "inner_AP": 0.6487288749213117,
+      "threshold": 0.13086560865429694
+    },
+    {
+      "best_params": {
+        "clf__n_neighbors": "44",
+        "clf__weights": "distance",
+        "features__mode": "physics",
+        "select__k": "8"
+      },
+      "inner_AP": 0.6697093385348731,
+      "threshold": 0.12582345335555045
+    },
+    {
+      "best_params": {
+        "clf__n_neighbors": "35",
+        "clf__weights": "distance",
+        "features__mode": "physics",
+        "select__k": "6"
+      },
+      "inner_AP": 0.6604808714979239,
+      "threshold": 0.13160470871844962
+    },
+    {
+      "best_params": {
+        "clf__n_neighbors": "35",
+        "clf__weights": "distance",
+        "features__mode": "physics",
+        "select__k": "6"
+      },
+      "inner_AP": 0.7036951565413276,
+      "threshold": 0.12428043067233327
+    }
+  ],
+  "SVM (RBF)": [
+    {
+      "best_params": {
+        "clf__C": "0.8179499475211672",
+        "clf__gamma": "0.03752055855124281",
+        "features__mode": "physics",
+        "select__k": "all"
+      },
+      "inner_AP": 0.6854290130825674,
+      "threshold": 0.6250053466271392
+    },
+    {
+      "best_params": {
+        "clf__C": "0.7476312062252299",
+        "clf__gamma": "0.06847920095574778",
+        "features__mode": "physics",
+        "select__k": "8"
+      },
+      "inner_AP": 0.6831023452853598,
+      "threshold": 0.699890171474614
+    },
+    {
+      "best_params": {
+        "clf__C": "0.8179499475211672",
+        "clf__gamma": "0.03752055855124281",
+        "features__mode": "physics",
+        "select__k": "all"
+      },
+      "inner_AP": 0.6803949953278399,
+      "threshold": 0.764504612933691
+    },
+    {
+      "best_params": {
+        "clf__C": "0.7476312062252299",
+        "clf__gamma": "0.06847920095574778",
+        "features__mode": "physics",
+        "select__k": "8"
+      },
+      "inner_AP": 0.714187852865091,
+      "threshold": 0.7726872389246857
+    },
+    {
+      "best_params": {
+        "clf__C": "10.9881003185246",
+        "clf__gamma": "0.0224645516805326",
+        "features__mode": "physics",
+        "select__k": "all"
+      },
+      "inner_AP": 0.7110865670796565,
+      "threshold": 0.7805686250392068
+    }
+  ],
+  "Gaussian NB": [
+    {
+      "best_params": {
+        "clf__var_smoothing": "2.2310108018679163e-11",
+        "features__mode": "physics",
+        "select__k": "all"
+      },
+      "inner_AP": 0.47022281302878993,
+      "threshold": 0.34343488412439294
+    },
+    {
+      "best_params": {
+        "clf__var_smoothing": "2.2310108018679163e-11",
+        "features__mode": "physics",
+        "select__k": "all"
+      },
+      "inner_AP": 0.477209692074692,
+      "threshold": 0.3030320174383468
+    },
+    {
+      "best_params": {
+        "clf__var_smoothing": "2.2310108018679163e-11",
+        "features__mode": "physics",
+        "select__k": "all"
+      },
+      "inner_AP": 0.47100823897667715,
+      "threshold": 0.3535365836675589
+    },
+    {
+      "best_params": {
+        "clf__var_smoothing": "2.2310108018679163e-11",
+        "features__mode": "physics",
+        "select__k": "all"
+      },
+      "inner_AP": 0.442757937333827,
+      "threshold": 0.2727272885707582
+    },
+    {
+      "best_params": {
+        "clf__var_smoothing": "2.2310108018679163e-11",
+        "features__mode": "physics",
+        "select__k": "all"
+      },
+      "inner_AP": 0.4704051696705731,
+      "threshold": 0.3535358663595617
+    }
+  ]
+}

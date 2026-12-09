@@ -1,0 +1,9 @@
+,raw set,physics set
+Air temperature [K],4.3,1.96
+Process temperature [K],4.3,
+Rotational speed [rpm],4.27,5.8
+Torque [Nm],4.27,51.68
+Tool wear [min],1.0,17.09
+Temp diff [K],,1.96
+Power [W],,32.45
+Strain [min.Nm],,19.92
