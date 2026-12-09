@@ -1,0 +1,9 @@
+input,columns,n_columns,mean_drop,sd_drop,kind,rank_singles,rank_with_pairs
+Type,Type,1,0.035975034257458426,0.013421560867050469,single input,6,4
+Air temp.,Air temperature [K],1,0.5851919329594597,0.03498420283952541,single input,2,
+Process temp.,Process temperature [K],1,0.35099298659717354,0.026799127884606557,single input,5,
+Speed,Rotational speed [rpm],1,0.5460900688798419,0.0243624655584031,single input,3,
+Torque,Torque [Nm],1,0.7124620092541759,0.017846505420353268,single input,1,
+Tool wear,Tool wear [min],1,0.36839022622687845,0.04424517654675626,single input,4,3
+Speed + torque,Rotational speed [rpm] + Torque [Nm],2,0.7959746896306498,0.013087673734417767,correlated pair,,1
+Air + process temp.,Air temperature [K] + Process temperature [K],2,0.4735382544611681,0.03633842731283376,correlated pair,,2

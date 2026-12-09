@@ -1,0 +1,14 @@
+\begin{tabular}{lcccccc}
+\toprule
+Model & AP $\pm$ SD & Train AP & Gap & Precision & Recall & Both targets \\
+\midrule
+B3 logistic baseline & 0.480 $\pm$ 0.050 & 0.487 & 0.007 & 0.173 & 0.802 & 0/15 \\
+v0.1 decision tree & 0.864 $\pm$ 0.049 & 0.941 & 0.078 & 0.926 & 0.811 & 8/15 \\
+Random Forest & 0.900 $\pm$ 0.032 & 0.982 & 0.081 & 0.941 & 0.812 & 7/15 \\
+Histogram gradient boosting & 0.893 $\pm$ 0.032 & 0.977 & 0.084 & 0.850 & 0.835 & 11/15 \\
+\textbf{Soft vote (RF + HGB)} & 0.903 $\pm$ 0.032 & 0.984 & 0.081 & 0.954 & 0.828 & 9/15 \\
+CatBoost (ordered boosting) & 0.877 $\pm$ 0.030 & 0.903 & 0.026 & 0.863 & 0.806 & 8/15 \\
+RF + SMOTENC & 0.893 $\pm$ 0.033 & 0.980 & 0.087 & 0.857 & 0.812 & 8/15 \\
+RF + wear window & 0.900 $\pm$ 0.034 & 0.983 & 0.082 & 0.945 & 0.814 & 7/15 \\
+\bottomrule
+\end{tabular}

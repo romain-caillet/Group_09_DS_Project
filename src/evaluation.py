@@ -138,3 +138,48 @@ def corrected_paired_ttest(a, b, n_train, n_test):
         t = 0.0 if d.mean() == 0 else np.inf * np.sign(d.mean())
     p = 2 * stats.t.sf(abs(t), k - 1)
     return d.mean(), t, p
+
+
+# --- Week 4 additions (holdout evaluation). Existing functions above are unchanged. ---
+
+def binomial_ci(k, n, level=0.95):
+    """Interval for a proportion k/n (recall, precision, false-alarm rate).
+
+    Assumption: the n rows are independent Bernoulli trials. The Wilson score
+    interval is used because the normal (Wald) approximation fails with few
+    positives (68 failures in the holdout). When k = 0 or k = n the Wilson
+    bound is pinned to 0 or 1 by construction, so we fall back to the exact
+    Clopper-Pearson interval. Returns (proportion, low, high); NaN if n = 0.
+    """
+    k, n = int(k), int(n)
+    if n == 0:
+        return np.nan, np.nan, np.nan
+    method = "exact" if k in (0, n) else "wilson"
+    ci = stats.binomtest(k, n).proportion_ci(confidence_level=level, method=method)
+    return k / n, float(ci.low), float(ci.high)
+
+
+def stratified_bootstrap(y_true, score_sets, metric, n_boot=2000, seed=SEED):
+    """Stratified bootstrap distribution of a metric for one or more score sets.
+
+    Positives and negatives are resampled separately with replacement, so every
+    resample keeps the observed number of failures (68 in the holdout) and the
+    metric is always defined. The same resampled rows are used for every score
+    set, which gives paired distributions for model differences.
+    Returns {name: array of n_boot metric values}.
+    """
+    rng = np.random.default_rng(seed)
+    y_true = np.asarray(y_true)
+    pos, neg = np.flatnonzero(y_true == 1), np.flatnonzero(y_true == 0)
+    out = {name: np.empty(n_boot) for name in score_sets}
+    for b in range(n_boot):
+        idx = np.concatenate([rng.choice(pos, len(pos)), rng.choice(neg, len(neg))])
+        for name, values in score_sets.items():
+            out[name][b] = metric(y_true[idx], np.asarray(values)[idx])
+    return out
+
+
+def percentile_interval(values, level=0.95):
+    """Percentile interval of a bootstrap distribution."""
+    alpha = (1 - level) / 2
+    return tuple(np.percentile(values, [100 * alpha, 100 * (1 - alpha)]))

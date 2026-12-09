@@ -1,0 +1,14 @@
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Repeat 1 (each row once)} & \multicolumn{2}{c}{With sensor noise (15 folds)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & Wear-only caught & False alarms & AP & Recall \\
+\midrule
+v0.1 decision tree & 0/33 & 19 & 0.595 & 0.680 \\
+Random Forest & 0/33 & 16 & 0.759 & 0.696 \\
+RF + wear window & 0/33 & 13 & 0.756 & 0.696 \\
+RF + SMOTENC & 2/33 & 42 & 0.754 & 0.717 \\
+Histogram gradient boosting & 0/33 & 41 & 0.720 & 0.716 \\
+Soft vote (RF + HGB) & 0/33 & 11 & 0.759 & 0.700 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,79 @@
+{
+  "frozen_at_utc": "2026-12-09T09:41:21+00:00",
+  "status": "frozen before any holdout row was scored",
+  "primary_model": "Soft vote",
+  "reference_model": "B3 logistic",
+  "selection_rule": "3-fold inner CV on average precision over the Week 3 grids",
+  "cutoff_rule": "highest precision with recall >= 0.8 on 3-fold out-of-fold predictions of the development rows",
+  "targets": {
+    "recall": 0.8,
+    "precision": 0.5
+  },
+  "seed": 42,
+  "development": {
+    "rows": 8000,
+    "failures": 271,
+    "index_sha256": "bc6acfbede9094b9788b61bd0380016c5ef426a80912effc3f66b6c3d8478e54"
+  },
+  "holdout": {
+    "rows": 2000,
+    "index_sha256": "75fbe9e5d055d0e9499fa0cdd54dd6bcd7c7f7196ed9a3d9dd5bce9b4dfa4ff6",
+    "note": "indices only; no holdout input or label is read by this script"
+  },
+  "models": {
+    "Soft vote": {
+      "cutoff": 0.6312525626449282,
+      "oof_precision_at_cutoff": 0.9732142857142857,
+      "oof_recall_at_cutoff": 0.8044280442804428,
+      "oof_alerts": 224,
+      "oof_AP": 0.9030172550544249,
+      "training_AP": 0.9746863200484266,
+      "precision_target_met_oof": true,
+      "settings": {
+        "Random Forest": {
+          "n_estimators": 64,
+          "min_samples_leaf": 4,
+          "clf__class_weight": null,
+          "clf__max_depth": 12
+        },
+        "HistGradientBoosting": {
+          "max_iter": 120,
+          "early_stopping": false,
+          "clf__l2_regularization": 2.0,
+          "clf__max_leaf_nodes": 7
+        },
+        "voting": "soft",
+        "weights": [
+          0.5,
+          0.5
+        ],
+        "features": "Type + 5 raw sensors -> PhysicsFeatures (temp. difference, power, strain)"
+      }
+    },
+    "B3 logistic": {
+      "cutoff": 0.5792089941108431,
+      "oof_precision_at_cutoff": 0.1954954954954955,
+      "oof_recall_at_cutoff": 0.8007380073800738,
+      "oof_alerts": 1110,
+      "oof_AP": 0.4851872091508948,
+      "training_AP": 0.48895698325430026,
+      "precision_target_met_oof": false,
+      "settings": {
+        "model": "LogisticRegression(class_weight='balanced')",
+        "clf__C": 0.1,
+        "features": "Type + 5 raw sensors -> PhysicsFeatures"
+      }
+    }
+  },
+  "model_file": "frozen_models.joblib",
+  "model_sha256": "4976fa13de92ee515b59e5067741718d8e974987d10e209849c2f65942510bed",
+  "software": {
+    "python": "3.12.3",
+    "scikit-learn": "1.8.0",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scipy": "1.17.0",
+    "imbalanced-learn": "0.14.2",
+    "catboost": "1.2.10"
+  }
+}

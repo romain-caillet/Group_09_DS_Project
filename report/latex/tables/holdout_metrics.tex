@@ -1,0 +1,16 @@
+\begin{tabular}{lll}
+\toprule
+Metric on the 2{,}000 holdout rows (68 failures) & Soft vote (final) & B3 logistic (reference) \\
+\midrule
+AP (PR-AUC) & 0.906 [0.842, 0.962] & 0.440 [0.337, 0.555] \\
+ROC-AUC & 0.981 & 0.931 \\
+Recall & 0.824 (56/68) [0.716, 0.896] & 0.824 (56/68) [0.716, 0.896] \\
+Precision & 1.000 (56/56) [0.936, 1.000] & 0.210 (56/267) [0.165, 0.263] \\
+False-alarm rate & 0.0000 (0/1932) [0.0000, 0.0019] & 0.1092 (211/1932) [0.0961, 0.1239] \\
+F2 & 0.854 [0.776, 0.928] & 0.519 [0.461, 0.579] \\
+F1 / balanced accuracy & 0.903 / 0.912 & 0.334 / 0.857 \\
+Accuracy (reference only) & 0.994 & 0.888 \\
+Alerts per 1{,}000 operations & 28.0 & 133.5 \\
+Brier score & 0.0064 & 0.1084 \\
+\bottomrule
+\end{tabular}

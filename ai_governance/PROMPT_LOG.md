@@ -1,8 +1,8 @@
 # Prompt log
 
-We used Claude to draft the Week 1 and 2 code and ChatGPT to implement and check the Week 3 code (see Section 8 of the report). Below are the six most important prompts, three per student, following the module ownership in `CONTRIBUTIONS.md`. Romain Caillet wrote entries 1, 2 and 5; Léonard Chaumont wrote entries 3, 4 and 6.
+We used Claude to draft the Week 1 and 2 code, ChatGPT to implement and check the Week 3 code, and Claude to draft the Week 4 code and the LaTeX version of the final report (see Section 9 of the report). Below are the seven most important prompts, following the module ownership in `CONTRIBUTIONS.md`. Romain Caillet wrote entries 1, 2 and 5; Léonard Chaumont wrote entries 3, 4, 6 and 7.
 
-For each Week 1 and 2 entry we show our first, bare prompt (v0) and the constrained prompt we actually used (v1). The constraints fix the data schema, the leakage boundaries, the statistical assumptions to check and a fallback test. The Week 3 entries (5 and 6) are follow-up questions asked once this protocol was fixed. They ask for a concrete check, and we report what the check showed.
+For each Week 1, 2 and 4 entry we show our first, bare prompt (v0) and the constrained prompt we actually used (v1). The constraints fix the data schema, the leakage boundaries, the statistical assumptions to check and a fallback test.
 
 ## 1. Exploratory analysis and statistical tests (Week 1, `notebooks/01_eda.py`)
 
@@ -89,7 +89,7 @@ For each Week 1 and 2 entry we show our first, bare prompt (v0) and the constrai
 
 > Wait, if I run normal SMOTE after one-hot encoding, can I end up with a row that's half L and half H? How do I check that in our data?
 
-**What we checked:** We recreated the one-hot experiment on the development data. Of the 1,661 extra rows, 245 had a product-type value between 0 and 1. The SMOTENC version produced only L, M and H and restored the original sensor values within 0.0000001. The experiment uses SMOTENC within each training fit and computes the power and strain features after returning the measurements to their original units. This is the change from the Milestone 1 specification described in Section 9.3 of the report.
+**What we checked:** We recreated the one-hot experiment on the development data. Of the 1,661 extra rows, 245 had a product-type value between 0 and 1. The SMOTENC version produced only L, M and H and restored the original sensor values within 0.0000001. The experiment uses SMOTENC within each training fit and computes the power and strain features after returning the measurements to their original units. This is the change from the Milestone 1 specification described in Section 4.5 of the report.
 
 ## 6. Where the alert cutoff comes from (Week 3)
 
@@ -100,3 +100,23 @@ For each Week 1 and 2 entry we show our first, bare prompt (v0) and the constrai
 > We need 80% recall and 50% precision. How do I pick the cutoff inside each training split? What do I write if it works there but misses on the outer fold?
 
 **What we checked:** We reran the soft vote's inner search on the first outer training fold. It reproduced the saved cutoff of 0.39548. We checked that every saved outer prediction used its recorded cutoff. Both targets were met on the vote's inner predictions in all 15 folds, but only 9 outer folds met both. For example, the second fold's recall fell from 80.2% inside the training split to 75.9% on outer validation. We report the outer result and keep the cutoff fixed when evaluating that fold.
+
+## 7. Freezing the model, scoring the holdout and explaining it (Week 4, `notebooks/06_freeze_model.py`, `notebooks/07_final_holdout.py`)
+
+**Author:** Léonard Chaumont
+
+**v0 (bare):**
+
+> Evaluate our final model on the test set.
+
+**v1 (constrained, abridged):**
+
+> AI4I 2020. Development set: 8,000 rows (271 failures). Holdout: 2,000 rows (68 failures), never used so far. Inputs: Type + 5 raw sensors; UDI, Product ID and failure-mode columns (TWF, HDF, PWF, OSF, RNF) are never inputs. Reuse our existing functions.
+> 1. Freeze on development rows only: [...] pick the cutoff on out-of-fold predictions (highest precision with recall >= 0.80), refit on all 8,000 rows. Save settings and cutoff to a JSON file BEFORE loading the holdout.
+> 2. Score the holdout once: no refit, no cutoff change, no other model evaluated on it. Assumptions to state: rows are independent, and recall/precision are binomial proportions. Use Wilson 95% intervals (not the normal approximation, which fails with 68 positives); if a count is 0 or equal to n, fall back to exact Clopper-Pearson intervals. For AP use a stratified bootstrap [...].
+> 3. Break errors down by product type and by failure mode.
+> 4. Permutation importance on the 6 raw inputs, on the holdout only [...]. Assumption: permuting one input breaks only its own link to the target, which is false for correlated inputs. Fallback: also permute each correlated pair together and compare the two rankings.
+> 5. List every way this script could still leak holdout information.
+
+**What we kept and checked:** We saved the model and its cutoff (0.631) before loading the holdout and asserted that no holdout row was used for training. On the 2,000 holdout rows, the soft vote detects 56/68 failures (recall 0.824, Wilson CI [0.716, 0.896]) with precision 1.000 (56/56) and AP 0.906, close to the Week 3 estimate of 0.903. We corrected three faults in the first version of the script (`AI_AUDIT.md`, entry 7). Torque is the most important input; permuting the two temperatures together lowered their importance (0.474 against 0.585 for air temperature alone). We also scored the B3 baseline, declared as the reference before the holdout was opened, because the course asks for a comparison with the baseline.
+

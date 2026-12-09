@@ -1,0 +1,17 @@
+\begin{tabular}{lcll}
+\toprule
+Group & Failures & Detected (recall) & 95\% interval \\
+\midrule
+HDF (heat dissipation) & 29 & 29/29 = 1.000 & [0.881, 1.000] \\
+PWF (power) & 13 & 12/13 = 0.923 & [0.667, 0.986] \\
+OSF (overstrain) & 16 & 16/16 = 1.000 & [0.794, 1.000] \\
+Any deterministic mode & 57 & 56/57 = 0.982 & [0.907, 0.997] \\
+TWF only (tool wear) & 9 & 0/9 = 0.000 & [0.000, 0.336] \\
+RNF (random) & 0 & -- & -- \\
+No mode flag & 2 & 0/2 = 0.000 & [0.000, 0.842] \\
+\midrule
+Type L (1,170 rows) & 38 & 31/38 = 0.816 & [0.666, 0.908]; false alarms 0/1,132 (upper bound 0.0033) \\
+Type M (616 rows) & 25 & 21/25 = 0.840 & [0.653, 0.936]; false alarms 0/591 (upper bound 0.0062) \\
+Type H (214 rows) & 5 & 4/5 = 0.800 & [0.376, 0.964]; false alarms 0/209 (upper bound 0.0175) \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,12 @@
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{4.6cm}}
+\toprule
+ & Soft vote (final model) & B3 logistic (reference) \\
+\midrule
+Components and settings & RF: 64 trees, max depth 12, min.\ leaf 4, no class weight\newline HGB: 120 iterations, 7 leaves, L2 = 2\newline equal-weight average of the two probabilities & Logistic regression, balanced class weights, $C = 0.1$ \\
+Inputs & \multicolumn{2}{p{10.6cm}}{Type + 5 raw sensors $\rightarrow$ temperature difference, power, strain (process temperature dropped)} \\
+Cutoff (frozen) & 0.6313 & 0.5792 \\
+OOF AP (development) & 0.903 & 0.485 \\
+OOF recall / precision at cutoff & 0.804 / 0.973 (224 alerts) & 0.801 / 0.195 (1,110 alerts) \\
+Training AP (refit, 8{,}000 rows) & 0.975 & 0.489 \\
+\bottomrule
+\end{tabular}

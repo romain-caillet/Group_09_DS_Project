@@ -1,0 +1,5 @@
+estimate,AP,AP_low,AP_high,recall,precision,note
+"Week 3 repeated CV (15 outer folds, mean)",0.9030220522208167,0.8385553628062797,0.9622964416968884,0.8278338945005611,0.9542851632513336,AP_low/high = min/max over folds; 9/15 folds met both targets
+Freeze: 3-fold OOF on development rows,0.9030172550544249,,,0.8044280442804428,0.9732142857142857,cutoff chosen on these predictions
+"Holdout (2,000 rows, scored once)",0.9060088819895938,0.8416095960608467,0.961765223383119,0.8235294117647058,1.0,AP interval = stratified bootstrap percentile (approximate)
+Holdout difference Soft vote - B3 logistic,0.46561638458551674,0.3615249104348496,0.5566929578599378,,,observed difference; interval = paired stratified bootstrap percentile

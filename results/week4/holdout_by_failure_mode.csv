@@ -1,0 +1,8 @@
+group,rows,failures,detected,recall,recall_low,recall_high,alerts,false_alarms,precision,precision_low,precision_high,false_alarm_rate,false_alarm_low,false_alarm_high
+HDF (heat dissipation),29,29,29,1.0,0.8805551309302788,1.0,29,0,1.0,0.8805551309302788,1.0,,,
+PWF (power),13,13,12,0.9230769230769231,0.6668604907890041,0.9862895787574435,12,0,1.0,0.7353515306029488,1.0,,,
+OSF (overstrain),16,16,16,1.0,0.7940927857921769,1.0,16,0,1.0,0.7940927857921769,1.0,,,
+Any deterministic mode,57,57,56,0.9824561403508771,0.9070925082143231,0.996896335348592,56,0,1.0,0.9362499033376375,1.0,,,
+TWF only (tool wear),9,9,0,0.0,0.0,0.3362671168799429,0,0,,,,,,
+RNF (random),0,0,0,,,,0,0,,,,,,
+No mode flag,2,2,0,0.0,0.0,0.841886116991607,0,0,,,,,,

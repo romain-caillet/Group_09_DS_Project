@@ -1,0 +1,10 @@
+\begin{tabular}{lccccl}
+\toprule
+Estimate (soft vote) & AP & Interval & Recall & Precision & Interval type \\
+\midrule
+Week 3 repeated CV (15 outer folds) & 0.903 & [0.839, 0.962] & 0.828 & 0.954 & mean; [min, max] over folds \\
+Freeze: 3-fold OOF, development rows & 0.903 & -- & 0.804 & 0.973 & the cutoff was chosen here \\
+Holdout, scored once & 0.906 & [0.842, 0.962] & 0.824 & 1.000 & stratified bootstrap \\
+Holdout difference soft vote $-$ B3 & +0.466 & [0.362, 0.557] & -- & -- & paired stratified bootstrap \\
+\bottomrule
+\end{tabular}

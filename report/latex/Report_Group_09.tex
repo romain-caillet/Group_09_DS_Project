@@ -1,0 +1,938 @@
+% Final report, Group 09 - ML-2026 project (ESILV).
+% Compile from this folder: latexmk -pdf Report_Group_09.tex   (or pdflatex twice)
+% Tables in tables/ are generated from results/ by make_tables.py; figures are read from ../../figures/.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathpazo}
+\usepackage[scaled=0.9]{helvet}
+\usepackage[english]{babel}
+\usepackage{microtype}
+\usepackage[a4paper,top=2.4cm,bottom=2.4cm,left=2.4cm,right=2.4cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,multirow,makecell}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{needspace}
+\usepackage{adjustbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+
+\graphicspath{{../../figures/}}
+\definecolor{accent}{HTML}{1F5FA8}
+\definecolor{muted}{HTML}{555555}
+\definecolor{boxbg}{HTML}{F2F6FB}
+\hypersetup{colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,
+  pdftitle={Predictive Maintenance: Predicting Milling-Machine Failures with the AI4I 2020 Dataset - Final Report},
+  pdfauthor={Romain Caillet and Leonard Chaumont},pdfsubject={Machine Learning Project ML-2026, Group 09, Milestones 1 to 4}}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
+\captionsetup{font=small,labelfont={bf,sf},labelsep=period,justification=justified,singlelinecheck=false}
+\captionsetup[table]{position=top,skip=4pt}
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=1.4em}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.12}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{muted}GR09 \textbullet{} Predictive maintenance on AI4I 2020}
+\fancyhead[R]{\small\sffamily\color{muted}Final report}
+\fancyfoot[L]{\small\sffamily\color{muted}Romain Caillet and L\'eonard Chaumont}
+\fancyfoot[R]{\small\sffamily\color{muted}Page \thepage\ of \pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\keybox}[1]{\par\smallskip\noindent\colorbox{boxbg}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small #1}}\par\smallskip}
+
+\begin{document}
+
+% ------------------------------------------------------------------------------------------- title
+\begin{titlepage}
+\centering
+\vspace*{2.2cm}
+{\sffamily\small\color{muted} ESILV \textbullet{} Machine Learning project ML-2026 \textbullet{} Group 09\par}
+\vspace{1.4cm}
+{\sffamily\Huge\bfseries\color{accent} Predictive Maintenance\par}
+\vspace{0.4cm}
+{\sffamily\Large Predicting milling-machine failures with the AI4I 2020 dataset\par}
+\vspace{0.9cm}
+{\large Final report \textemdash{} Milestones 1 to 4\par}
+\vspace{1.6cm}
+{\large Romain \textsc{Caillet} \quad and \quad L\'eonard \textsc{Chaumont}\par}
+\vspace{0.3cm}
+{\normalsize Industry and Robotics major, ESILV A4\par}
+\vfill
+\begin{minipage}{0.86\linewidth}
+\small
+\textbf{Abstract.} We predict failures of a milling machine from five process measurements and the product type, on the
+AI4I 2020 dataset (10{,}000 operations, 3.4\% failures). Week 2 showed that a calibrated logistic regression cannot represent
+the failure mechanisms (average precision 0.475 in nested cross-validation), while a decision tree on physics-based features
+reaches 0.869. Week 3 tested ensembles and a gradient-boosting method from outside the course (CatBoost); the soft vote of a
+random forest and histogram gradient boosting led with an average precision of 0.903 over 15 outer folds. In Week 4 we froze
+that model and its alert cutoff on the 8{,}000 development rows, then scored the untouched 2{,}000-row holdout once. It reached
+an average precision of 0.906 (95\% bootstrap interval 0.842--0.962), detected 56 of 68 failures (recall 0.824, Wilson interval
+0.716--0.896) and raised no false alarm among 1{,}932 normal operations. It caught 56 of the 57 failures produced by the
+heat-dissipation, power and overstrain mechanisms and none of the 9 failures caused only by tool wear. Torque, the thermal margin
+between air and process temperature, and rotational speed are the strongest indicators; tool wear matters through mechanical strain.
+\end{minipage}
+\vspace{1.2cm}
+
+{\small\color{muted} December 2026 \textbullet{} Code, data and AI-governance files: archive \code{Group\_09\_DS\_Project}\par}
+\vspace{0.15cm}
+{\small\color{muted} Repository: \url{https://github.com/romain-caillet/Group_09_DS_Project}\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\fancyfoot[R]{\small\sffamily\color{muted}\thepage}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\fancyfoot[R]{\small\sffamily\color{muted}Page \thepage\ of \pageref*{LastPage}}
+
+% ===================================================================================== 1
+\section{Business scope}
+\label{sec:business}
+
+\subsection{Business case}
+In manufacturing, an unplanned machine breakdown stops the production line and often damages parts. As Industry and Robotics
+students, we study how Machine Learning can use the sensors of a milling machine to warn of a failure early, so that technicians
+intervene only when needed. A missed failure costs much more than an unnecessary inspection, so a useful model must detect most
+failures without raising too many false alarms, and its decisions must be understandable by maintenance engineers.
+
+\textbf{Research question.} \emph{To what extent can Machine Learning models predict milling-machine failures from process sensor
+data, and which operating parameters are the strongest indicators of an upcoming failure?}
+
+\textbf{Success criteria (fixed in Milestone 1).} A classifier with at least \textbf{80\% recall} and \textbf{50\% precision} on
+the failure class, selected with average precision (PR-AUC) as the main metric because failures are rare (\cref{sec:metrics}).
+The second half of the question requires explanations expressed in physical quantities (\cref{sec:explain}).
+
+\subsection{Summary of the results}
+\keybox{\textbf{Final model:} soft vote of a random forest and a histogram gradient boosting model on six process inputs and
+three physics features, with an alert when the predicted failure probability is at least 0.631.\\[2pt]
+\textbf{Holdout (2{,}000 rows never used before Week 4, scored once):} AP 0.906 [0.842, 0.962]; recall 56/68 = 0.824
+[0.716, 0.896]; precision 56/56 = 1.000 [0.936, 1.000]; 28 alerts per 1{,}000 operations, none of them false. The logistic
+baseline reaches the same recall with 211 false alarms (precision 0.210).\\[2pt]
+\textbf{Limits:} the point estimates meet both targets, but the recall interval still includes values below 0.80; failures caused
+only by tool wear (random in the 200--240\,min range) are not detected; the data are synthetic.}
+
+\subsection{Project organisation}
+The project followed the four milestones of the course. Milestone 1 defined the problem and the dataset. Milestone 2 (Weeks 1--2)
+covered data analysis, preprocessing, the learning plan, the baseline and a first AutoML pipeline (v0.1). Milestone 3 (Week 3)
+added ensembles, an algorithm from outside the course and robustness checks (v0.2). Milestone 4 (Week 4, this report) froze the
+final model, evaluated it once on the holdout and explained it. The code is split into four modules with one owner each
+(\code{ai\_governance/CONTRIBUTIONS.md}); every script and its outputs are listed in \cref{app:repro}.
+
+% ===================================================================================== 2
+\section{Data description and exploration}
+\label{sec:data}
+
+\subsection{Source}
+The AI4I 2020 Predictive Maintenance Dataset~\cite{uci,matzka} is published on the UCI Machine Learning Repository under the
+CC BY 4.0 licence. It is a \emph{synthetic} dataset designed to reflect real predictive-maintenance data from a milling process.
+Each of the 10{,}000 rows is one operation with 14 columns: two identifiers (\code{UDI}, \code{Product ID}), the product quality
+\code{Type} (L, M or H, for low, medium and high), five process measurements, the target \code{Machine failure} and five
+failure-mode flags (TWF, HDF, PWF, OSF, RNF) that explain which mechanism caused the failure.
+
+\subsection{Data quality and missing values}
+The file contains no missing value, no duplicated row and no duplicated row even after removing the two identifiers.
+\code{Product ID} has one distinct value per row: like \code{UDI}, it is a pure identifier and is removed. The integrity checks
+(shape, no missing value, unique identifier) are assertions in \code{src/data.py}, so the pipeline stops if the file changes.
+Because nothing is missing, the pipeline has no imputation step, which also removes a common source of leakage.
+
+We also checked that the target agrees with the failure-mode flags. 9 operations are labelled as failures without any active mode,
+and 18 operations carry the random-failure flag (RNF) without being labelled as failures; only one of the 19 RNF flags corresponds
+to a failure. This label noise is part of the published data. We keep \code{Machine failure} unchanged as the target, because it is
+the official label, and treat these cases as irreducible errors.
+
+\subsection{Variables and descriptive statistics}
+\begin{table}[H]
+\centering\small
+\caption{Descriptive statistics of the five process measurements (all 10{,}000 rows). The effect size is the rank-biserial
+correlation of the Mann--Whitney $U$ test, failures vs no failures (positive: higher when failing).}
+\label{tab:desc}
+\input{tables/descriptive}
+\end{table}
+The measurements are continuous, in physical units and on very different scales (\cref{tab:desc}), so standardisation is needed
+for distance-based and linear models. Rotational speed is right-skewed (skew 1.99); the other variables are roughly symmetric.
+To compare failures and non-failures we used the Mann--Whitney $U$ test rather than a $t$-test: the distributions are not all
+normal, and the two groups have very different sizes (339 vs 9{,}661) and variances. With 10{,}000 rows a formal normality test
+rejects even negligible deviations, so we relied on skewness and plots, and report the rank-biserial effect size, because the
+$p$-values are tiny even for small differences. All eight tested features (five raw, three engineered) differ significantly after a
+Bonferroni correction ($p < 0.001$). The strongest effects are torque ($r = +0.54$), rotational speed ($r = -0.53$) and mechanical
+power ($r = +0.49$); process temperature has the weakest ($r = +0.13$).
+
+\subsection{Class imbalance}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{week2/fig1_target_imbalance.png}
+\caption{(a) Target distribution, (b) number of failures per failure mode (a failure can have several modes), (c) failure rate by
+product type.}
+\label{fig:imbalance}
+\end{figure}
+Only 339 operations (3.39\%) are failures, an imbalance ratio of about 1:28 (\cref{fig:imbalance}). A model that never predicts a
+failure already reaches 96.6\% accuracy, so accuracy is never used for model selection. We handle the imbalance in four ways:
+stratified split and folds, class weights where they help, a tuned decision threshold instead of 0.5, and metrics focused on the
+failure class (PR-AUC, recall, precision, F2). Resampling (SMOTENC) was tested in Week 3, always inside the training folds
+(\cref{sec:variants}).
+
+The failure rate depends slightly on the product type: 3.9\% for L, 2.8\% for M and 2.1\% for H (chi-square test, $p = 0.001$).
+The association is weak (Cram\'er's $V = 0.037$) but physically expected, because the overstrain limit is lower for L products
+(\cref{sec:physics}). Type is therefore kept as an input.
+
+\subsection{Distributions and outliers}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{week2/fig2_distributions.png}
+\caption{Normalised distributions of each feature for failures (red) and non-failures (blue). The last three features are the
+engineered ones (\cref{sec:physics}).}
+\label{fig:distributions}
+\end{figure}
+With the $1.5\times$IQR rule, outliers appear only in rotational speed (418 rows), torque (69), power (60) and strain (20). They are
+not measurement errors: high speed goes with low torque because the process runs at nearly constant power. They are also very
+informative: the failure rate is 8\% among speed outliers, 90\% among torque outliers and 100\% among power and strain outliers.
+Removing or clipping them would remove the failures we want to detect, so all outliers are kept. \Cref{fig:distributions} also
+shows that failures are concentrated in the tails (low speed, high torque, high tool wear), which suggests threshold effects that a
+linear model will not capture well.
+
+\subsection{Correlation, collinearity and dimensionality}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{week2/fig3_correlation.png}
+\caption{Spearman correlation matrix of the raw and engineered features (all rows).}
+\label{fig:corr}
+\end{figure}
+Two pairs of raw variables are strongly correlated (\cref{fig:corr}): air and process temperature (Spearman 0.86), and rotational
+speed and torque ($-0.92$). The variance inflation factors (VIF) of the raw set stay below 5 (maximum 4.3), so collinearity is
+moderate. The engineered features are, by construction, products of raw variables: in the extended set the VIF of torque reaches 52
+and that of power 32. This does not harm prediction, but it makes linear coefficients unstable and spreads importance across
+correlated features. We therefore (1) drop process temperature when the temperature difference is added, since
+process $=$ air $+$ difference would be an exact linear combination, (2) use L2 regularisation in linear models, and (3) use grouped
+permutation importance for the final explanations (\cref{sec:explain}).
+
+We do not apply a dimensionality reduction such as PCA. There are only 8 inputs (10 after feature engineering) for 8{,}000 training
+rows, and PCA would remove the physical meaning we need for the second part of the research question. Supervised feature selection
+is instead part of the AutoML search (\cref{sec:automl01}) and is fitted inside the cross-validation folds.
+
+\subsection{Physics of the failures and feature engineering}
+\label{sec:physics}
+The dataset documentation~\cite{uci} describes how each failure mode is generated. We checked each rule on the data, and three of
+them are reproduced exactly (every flagged row satisfies the rule and every row that satisfies it is flagged):
+\begin{itemize}
+\item \textbf{Power failure} (PWF, 95 rows): mechanical power $P = T\,\omega = \text{torque}\times\text{speed}\times 2\pi/60$ is
+below 3{,}500\,W or above 9{,}000\,W.
+\item \textbf{Heat dissipation failure} (HDF, 115 rows): process minus air temperature is below 8.6\,K \emph{and} speed is below
+1{,}380\,rpm.
+\item \textbf{Overstrain failure} (OSF, 98 rows): tool wear $\times$ torque exceeds 11{,}000\,min$\cdot$Nm (L), 12{,}000 (M) or
+13{,}000 (H).
+\end{itemize}
+The two other modes are random by design: tool wear failure (TWF) happens at a random wear time between 200 and 240\,min, and random
+failure (RNF) has a 0.1\% chance on any operation. This gives three engineered features, computed row by row from the raw inputs
+with no statistic learned from data (so they cannot leak information between folds): temperature difference [K], mechanical power
+[W] and strain $=$ tool wear $\times$ torque [min$\cdot$Nm].
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{week2/fig4_failure_physics.png}
+\caption{Failures (red) and non-failures (blue) with the generating thresholds (dashed lines): (a) power limits, (b) heat dissipation
+zone, (c) overstrain limits for L and H products and the TWF wear window.}
+\label{fig:physics}
+\end{figure}
+Of the 339 failures, 287 (84.7\%) have at least one of the three deterministic modes. The other 52 are 43 tool-wear-only failures
+and 9 failures without a mode. In the development set, 230 of 271 failures (84.9\%) have a deterministic mode. \textbf{This share is a
+practical ceiling for recall}: a model that only learns the deterministic mechanisms cannot exceed about 85\% recall, so the 80\%
+target leaves little room. We are aware of a limit of this approach: the features match the rules of a synthetic generator, and on a
+real machine the boundaries would be noisy and unknown. We keep the features because they come from physics (power, thermal balance,
+mechanical load) that an engineer would also compute, and we test their sensitivity to sensor noise (\cref{sec:noise}).
+
+\subsection{Preprocessing decisions}
+\begin{table}[H]
+\centering\small
+\caption{Preprocessing steps. Every fitted step (encoder, scaler, feature selection, resampling) is inside a scikit-learn or
+imbalanced-learn pipeline and is re-fitted on the training part of each fold.}
+\label{tab:prep}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+Step & Decision & Justification \\
+\midrule
+Identifiers (UDI, Product ID) & Removed & One value per row, no information \\
+Failure modes (TWF \dots{} RNF) & Never inputs; kept for error analysis & They define the target: target leakage (assert in code) \\
+Missing values & No imputation step & None in the data (asserted); no step means no leakage risk \\
+Product type & One-hot encoding (3 columns); native categorical in CatBoost and SMOTENC & Nominal variable, no order assumed \\
+Numeric features & Standardisation ($z$-score) & Different scales; needed by LR, SVM, $k$-NN \\
+Outliers & Kept, no clipping & Physically valid and strongly linked to failures \\
+Feature engineering & Temperature difference, power, strain; process temperature dropped & Physical failure mechanisms; avoids exact collinearity \\
+Imbalance & Stratification, class weights, tuned cutoff; SMOTENC tested & 3.4\% positives \\
+Dimensionality & No PCA; selection searched by AutoML & Few features, interpretability needed \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ===================================================================================== 3
+\section{Problem formalisation and methodology}
+\label{sec:method}
+
+\subsection{Formalisation}
+Let $x$ be the vector of process inputs of an operation (product type and the five measurements) and $y \in \{0, 1\}$ the failure
+label. We learn a scoring function $f(x)$ and raise an alert when $f(x) \ge \tau$, where the cutoff $\tau$ reflects the
+maintenance cost structure. Model selection uses $f$ alone (threshold-free average precision); the operational metrics, recall
+$=\text{TP}/(\text{TP}+\text{FN})$ and precision $=\text{TP}/(\text{TP}+\text{FP})$, depend on $\tau$.
+
+\subsection{Data split}
+A stratified 80/20 split (seed 42) gives \textbf{8{,}000 development rows} (271 failures) and a \textbf{2{,}000-row holdout}
+(68 failures). The holdout indices are saved in \code{results/week2/split\_test\_index.csv} and every later script asserts that it
+finds the same split. The holdout contributed only to the descriptive statistics of \cref{sec:data} (no fitted step). No model was
+fitted, tuned, compared or thresholded on it before Week 4.
+
+\subsection{Nested and repeated cross-validation}
+\label{sec:cv}
+With only 271 failures in the development set, a single validation set would contain about 54 failures and give very noisy
+estimates. We therefore use nested cross-validation:
+\begin{itemize}
+\item \textbf{Outer loop (performance estimate).} Stratified 5-fold CV on the 8{,}000 development rows (Week 2), extended in Week 3
+to three repetitions (15 outer folds) whose first repetition is the Week 2 split. The same folds are used for every model, so
+results can be compared fold by fold.
+\item \textbf{Inner loop 1 (hyper-parameters).} In each outer training fold, a stratified 3-fold CV selects the hyper-parameters with
+average precision as the criterion.
+\item \textbf{Inner loop 2 (cutoff).} Week 2 tuned the threshold on F2 with \code{TunedThresholdClassifierCV}. From Week 3 on, all
+models use one rule: on inner out-of-fold predictions, choose the cutoff with the highest precision among those that reach a
+recall of at least 0.80. The outer validation fold then checks both targets at that cutoff; its labels play no part in choosing it.
+\end{itemize}
+Each family's scaler, feature selection, resampling, hyper-parameters and cutoff are fitted within the outer training folds, which
+separates tuning from evaluation~\cite{cawley}. The ranking of the families still uses the outer scores, so the winning score is
+a development estimate; this is why the holdout is kept for the single final check (\cref{sec:holdout}).
+
+\subsection{Controlling overfitting, underfitting and data leakage}
+\begin{itemize}
+\item \textbf{Overfitting / underfitting.} Validation curves (one hyper-parameter varies), learning curves (training size varies) and
+the gap between training and validation AP (\cref{tab:week3}). A large gap means overfitting; low scores on both sides mean
+underfitting.
+\item \textbf{Leakage by preprocessing.} Encoder, scaler, feature selection and SMOTENC are steps of a single pipeline re-fitted in
+each fold; the engineered features are stateless; there is no imputation.
+\item \textbf{Leakage by the target.} An assertion in \code{get\_X\_y} makes the code fail if a failure-mode column, an identifier
+or the target is among the inputs.
+\item \textbf{Empirical check.} We re-ran the full baseline procedure with randomly permuted labels. A leak-free protocol must then
+score at chance level: we obtained a PR-AUC of 0.038 for a failure prevalence of 0.034.
+\item \textbf{Leakage towards the holdout (Week 4).} The final model and cutoff were frozen and fingerprinted before the holdout was
+read; the evaluation script cannot refit or re-tune anything (\cref{sec:protocol}).
+\end{itemize}
+
+\subsection{Metrics and uncertainty}
+\label{sec:metrics}
+The main metric is average precision (AP, the area under the precision--recall curve), which focuses on ranking the rare failure
+class~\cite{saito}. We report recall and precision on the failure class, F2 (which weights recall twice as much as precision,
+because a missed failure costs more than an inspection), F1, ROC-AUC, balanced accuracy and, for reference only, accuracy.
+
+In cross-validation we report mean $\pm$ standard deviation over outer folds. Models are compared on matched folds with the
+Nadeau--Bengio correction for overlapping training sets~\cite{nadeau}: the corrected paired $t$-test in Week 2 and an approximate
+corrected 95\% interval for the AP difference in Week 3. These comparisons are exploratory because several candidates were examined
+on the same folds. On the holdout, recall, precision and the false-alarm rate are binomial proportions: we use Wilson score
+intervals~\cite{wilson,brown}, which stay reliable with few positives, and the exact Clopper--Pearson interval~\cite{clopper} when a
+count is 0 or equal to its total. AP and F2 receive stratified bootstrap percentile intervals~\cite{efron} (2{,}000 resamples, the
+68 failures resampled separately); they are approximate because only 68 positives drive the resampling.
+
+\subsection{Final evaluation protocol (Week 4)}
+\label{sec:protocol}
+\begin{enumerate}
+\item \textbf{Freeze} (\code{06\_freeze\_model.py}, development rows only). Select the random forest and gradient boosting settings by
+3-fold inner CV on AP, build the soft vote, choose the cutoff with the Week 3 rule on 3-fold out-of-fold predictions, refit on the
+8{,}000 rows. The B3 baseline is frozen the same way as the pre-declared reference. Settings, cutoffs, data fingerprints and the
+SHA-256 of the model file are written to \code{results/week4/frozen\_model.json}; the script refuses to overwrite this file and
+instead verifies that a rerun reproduces it.
+\item \textbf{Score once} (\code{07\_final\_holdout.py}). Check the fingerprints, score the two frozen models with their frozen
+cutoffs, compute the intervals, break the errors down, check calibration and sensor noise, and explain the model. No refit, no
+cutoff change and no other model. The analysis code was first debugged in a \code{--dry-run} mode on development rows.
+\end{enumerate}
+The freeze was written at 09:41 UTC on 9 December 2026 and the holdout was first scored at 09:49 UTC. Because the code and the frozen
+model are deterministic, every rerun of script 07 reproduces the same numbers; we checked this byte by byte.
+
+% ===================================================================================== 4
+\section{Models and algorithms}
+\label{sec:models}
+
+\subsection{Baselines}
+We use four references, all evaluated with the protocol of \cref{sec:method}:
+\begin{itemize}
+\item \textbf{B0, majority class:} always predicts ``no failure''. It shows the trivial level of each metric.
+\item \textbf{B1, logistic regression on raw inputs:} \code{class\_weight="balanced"}, $C = 1$, threshold 0.5.
+\item \textbf{B2, logistic regression with physics features:} B1 plus the three engineered features.
+\item \textbf{B3, calibrated logistic regression:} B2 with $C$ and the threshold tuned by the inner loops. This is the reference
+baseline for the rest of the project.
+\end{itemize}
+Logistic regression is a good baseline: it is fast, interpretable through its coefficients, and tells us whether more complex
+models are really needed.
+
+\subsection{AutoML pipeline v0.1 (Week 2)}
+\label{sec:automl01}
+Our AutoML v0.1 is written with scikit-learn only~\cite{sklearn} (\code{src/automl.py}), so that every step can be explained. For each
+standard model family it jointly searches the data preparation, the features and the hyper-parameters, then tunes the threshold
+(\cref{tab:automl-stages}). Ensembles and resampling were deliberately left for Week 3.
+\begin{table}[H]
+\centering\small
+\caption{Stages of the AutoML pipeline v0.1 (about 4 minutes on a 2-core laptop).}
+\label{tab:automl-stages}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}X}
+\toprule
+Stage & What is automated & Search space \\
+\midrule
+Data preparation & One-hot encoding of type, standardisation & Fixed (\cref{tab:prep}), fitted in each fold \\
+Feature creation & Physics features; degree-2 polynomial terms & Raw vs physics set; polynomial on/off (LR only) \\
+Feature selection & \code{SelectKBest}, mutual information~\cite{cheng} & $k \in \{\text{all}, 6, 8\}$ \\
+Model selection & 5 standard families & LR, decision tree, $k$-NN, RBF SVM, Gaussian naive Bayes \\
+Hyper-parameters & \code{RandomizedSearchCV}, 20 configurations per family, inner 3-fold, AP & LR: $C \in [10^{-3}, 10^2]$; tree: depth, minimum leaf, criterion, class weight; $k$-NN: $k \in [3, 51]$, weights; SVM: $C$, $\gamma$; NB: smoothing \\
+Threshold & \code{TunedThresholdClassifierCV}, inner 5-fold & Maximise F2 \\
+Selection & Best family by outer AP & Corrected $t$-test vs B3 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{AutoML pipeline v0.2: ensembles (Week 3)}
+\label{sec:ensembles}
+\begin{itemize}
+\item \textbf{Random forest}~\cite{breiman} extends the single tree by averaging 64 trees grown on bootstrap samples with random
+feature subsets, which reduces the variance of a deep tree. We search two maximum depths and two class-weight settings.
+\item \textbf{Histogram gradient boosting}~\cite{friedman} bins each feature and grows shallow trees sequentially, each one reducing
+the log loss of the previous ensemble. We vary the number of leaves and the L2 penalty.
+\item \textbf{Soft vote.} An equal-weight average of the two fitted families' failure probabilities. The two models make different
+errors (bagging reduces variance, boosting reduces bias), so averaging can rank better than either. The vote selects its own cutoff
+in inner CV.
+\end{itemize}
+
+\subsection{Algorithm beyond the course: CatBoost}
+\label{sec:catboost}
+CatBoost~\cite{catboost} is a gradient-boosting library that addresses a \emph{prediction shift}: in standard boosting, the
+gradient of each training example is computed with a model that was itself fitted on that example, which biases the updates and
+leads to overfitting, especially with target statistics for categorical features. \emph{Ordered boosting} computes each example's
+update with models fitted only on the examples that precede it in a random permutation, and categorical features are encoded with
+ordered target statistics computed the same way. This made CatBoost a principled comparator for our mix of sensor readings and a
+categorical product type. We use \code{boosting\_type="Ordered"}, 80 iterations, learning rate 0.10, \code{l2\_leaf\_reg} $= 5$,
+Type declared categorical, and search depth 4 or 6. (We first considered XGBoost, but the course syllabus already lists it, see
+\code{AI\_AUDIT.md} entry 5.)
+
+\subsection{Imbalance and feature variants}
+\label{sec:variants}
+Two random-forest variants keep each fold's selected forest settings. \textbf{RF + wear window} adds an indicator of tool wear in
+the documented 200--240\,min range. \textbf{RF + SMOTENC} oversamples the failure class inside the training pipeline to a
+minority-to-majority ratio of 0.25 with SMOTENC~\cite{smote}, which treats Type as categorical. We resample in standardised sensor
+space, then restore physical units before computing the physics features. Milestone 1 planned plain SMOTE; we changed to SMOTENC
+because plain SMOTE on the one-hot matrix created 245 invalid fractional product types among 1{,}661 synthetic rows
+(\code{AI\_AUDIT.md}, entry 2). Validation rows are never resampled.
+
+\subsection{Hyper-parameters}
+\begin{table}[H]
+\centering\small
+\caption{Search spaces and selected values. ``Folds'' counts how often a value was selected in the outer training folds (5 in
+Week 2, 15 in Week 3); ``Final'' is the value selected on all 8{,}000 development rows in Week 4.}
+\label{tab:hyper}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{5.2cm}}
+\toprule
+Model & Search space (fixed settings) & Selected \\
+\midrule
+B3 logistic & $C \in$ 11 log-spaced values in $[10^{-3}, 10^{2}]$ (balanced weights) & $C = 0.1$ (13/15 Week 3 folds; final) \\
+v0.1 decision tree & depth $\{3..12, \text{none}\}$, min.\ leaf $\{1..40\}$, gini/entropy, class weight, feature set, $k$ & depth 8, leaf 5, entropy, no weight, physics, all features (20/20 folds) \\
+Random forest & depth $\{6, 12\}$, class weight $\{\text{none}, \text{balanced}\}$ (64 trees, min.\ leaf 4) & depth 12, no weight (15/15; final) \\
+Hist.\ gradient boosting & leaves $\{7, 15\}$, L2 $\{0, 2\}$ (120 iterations, no early stopping) & 7 leaves, L2 $=2$ (10/15; final); 15 leaves (4/15) \\
+CatBoost & depth $\{4, 6\}$ (ordered, 80 iterations, lr 0.1, L2 5) & depth 6 (14/15) \\
+SMOTENC & ratio 0.25, 5 neighbours (fixed) & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+The selected settings are stable across folds, which supports the frozen configuration. The only exception is the AutoML logistic
+regression of v0.1, whose selected $C$ ranged from 0.011 to 67 across the five folds, a sign of a flat validation surface.
+
+% ===================================================================================== 5
+\section{Development results (cross-validation)}
+\label{sec:devresults}
+
+\subsection{Baseline calibration: a linear model underfits}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{week2/fig5_baseline_calibration.png}
+\caption{Logistic regression with physics features: (a) PR-AUC vs regularisation $C$ (train and CV), (b) learning curve,
+(c) precision, recall and F2 vs decision threshold (out-of-fold predictions, dotted line $=0.5$).}
+\label{fig:baseline}
+\end{figure}
+\textbf{Regularisation.} The validation curve (\cref{fig:baseline}a) peaks at $C = 0.1$ (CV PR-AUC 0.486), against 0.459 at $C = 1$
+and 0.376 at $C = 0.001$; the inner loop of B3 selects the same value. Training and validation curves are almost on top of each
+other for every $C$: the model does not overfit. The learning curve (\cref{fig:baseline}b) stays flat around 0.45: adding data does not
+help. Both curves show \textbf{underfitting (high bias)}: a linear boundary cannot represent the failure rules of
+\cref{sec:physics}. For example, a power failure happens below 3{,}500\,W \emph{or} above 9{,}000\,W, which no single linear term
+can express.
+
+\textbf{Threshold.} With balanced class weights the scores are shifted upwards, so the default threshold of 0.5 gives a high recall
+but a very low precision (B2: recall 0.84, precision 0.16). F2 is maximal near 0.78 (\cref{fig:baseline}c); the tuned threshold is
+0.77, which doubles the precision of the baseline.
+
+\textbf{Probability calibration.} Class weighting distorts probabilities: the out-of-fold Brier score of the balanced model is 0.113,
+against 0.024 without weights (reliability curve in \code{fig6\_reliability.png} of \code{figures/week2/}), while the ranking quality is
+similar (PR-AUC 0.482 vs 0.461). The scores of the balanced model must therefore be read as a ranking, not as probabilities.
+
+\subsection{Baseline results}
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Baselines, mean $\pm$ standard deviation over the 5 outer folds (development rows).}
+\label{tab:baselines}
+\begin{adjustbox}{max width=\linewidth}\input{tables/baselines}\end{adjustbox}
+\end{table}
+Adding the physics features raises the PR-AUC of logistic regression from 0.441 to 0.459, and tuning $C$ and the threshold gives B3
+0.475 (pooled out-of-fold bootstrap interval [0.413, 0.534]), with recall 0.62 and precision 0.33 (\cref{tab:baselines}). B3 falls
+short of both targets. Its largest standardised coefficients are torque ($+4.9$), power ($-2.2$), speed ($+1.9$) and wear ($+1.3$);
+the first three are strongly correlated, which limits the interpretation of individual coefficients.
+
+\subsection{Benchmarks from the literature}
+The AI4I 2020 dataset is widely used, but published results are hard to compare because protocols differ: holdout vs
+cross-validation, binary vs multi-class target, F1 on the failure class vs macro-F1, and resampling before or after the split.
+\begin{table}[H]
+\centering\small
+\caption{Results reported on AI4I 2020 by recent studies (numbers as published, not reproduced by us).}
+\label{tab:literature}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.3cm}}
+\toprule
+Study & Protocol & Reported results & Comparability \\
+\midrule
+Matzka 2020~\cite{matzka} (dataset paper), as reported in~\cite{khemani} & Not verified (original paper not accessed) & Decision tree F1 0.854; random forest F1 0.882 & Secondary source; protocol and F1 definition unverified \\
+Khemani \& Qureshi 2026~\cite{khemani} & Binary, stratified 5-fold CV, SMOTE inside training folds & Macro-F1: LR 0.571, RF 0.754, XGBoost 0.768, LightGBM $0.814 \pm 0.012$ (ROC-AUC 0.973) & Macro-F1; our F1 is for the failure class \\
+Abayomi et al.\ 2026~\cite{abayomi} & Binary, 2{,}000-row holdout, SMOTE on training set only & RF F1 0.971, recall 0.985 (67/68); LR and $k$-NN reported as missing most failures & Single holdout; per-model recall not reported \\
+Alnahhal et al.\ 2026~\cite{alnahhal} & Multi-class (7 classes), 80/20 holdout & XGBoost macro-F1 0.842, with TWF recall 0 & Different target \\
+\bottomrule
+\end{tabularx}
+\end{table}
+The published results supported testing tree ensembles in Week 3 (\cref{tab:literature}). Alnahhal et al.~\cite{alnahhal} report
+zero tool-wear recall for their best configuration, consistent with our own finding (\cref{sec:wear}). Abayomi et al.~\cite{abayomi}
+report 67/68 failures detected on a 2{,}000-row holdout. About 15\% of the failures in this dataset have no deterministic mechanism
+(tool wear at a random time, or no mode at all), so a recall that high is hard to reconcile with the data; we would check that no
+failure-mode flag entered the inputs before using it as a benchmark.
+
+\subsection{AutoML v0.1 results}
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Nested-CV results of the AutoML families (mean $\pm$ std over the same 5 outer folds as the baseline). The $p$-value is
+the Nadeau--Bengio corrected resampled $t$-test against B3.}
+\label{tab:automl01}
+\begin{adjustbox}{max width=\linewidth}\input{tables/automl_v01}\end{adjustbox}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{week2/fig7_model_comparison.png}
+\caption{(a) PR-AUC of each outer fold (grey: baselines, blue: AutoML families), (b) precision--recall curves of the pooled
+out-of-fold predictions.}
+\label{fig:automl01}
+\end{figure}
+The decision tree leads with a PR-AUC of $0.869 \pm 0.034$ (pooled out-of-fold bootstrap interval [0.840, 0.908]), against 0.475 for
+B3 (\cref{tab:automl01}). It leads on all five folds (\cref{fig:automl01}a), with a mean improvement of 0.394 (corrected
+$p < 0.001$), a mean recall of 0.816 and a mean precision of 0.889, although recall drops to 0.759 in one fold. The SVM, $k$-NN and
+polynomial logistic regression also improve on B3; Gaussian naive Bayes does not, because its independence assumption is a poor fit
+for the correlated inputs. The tree can make threshold splits that resemble the HDF, PWF and OSF rules of \cref{sec:physics}.
+
+All five outer folds select the same tree: physics features, all features kept, entropy, maximum depth 8, at least 5 samples per
+leaf, no class weights. The chosen threshold varies from 0.24 to 0.51 across folds. The ablation in \cref{tab:ablation} shows that
+the engineered features are the main source of the gain: with raw measurements only, the same tree reaches a PR-AUC of 0.666 and a
+precision of 0.55, because it must approximate the curved boundaries of \cref{fig:physics} with many rectangular splits.
+\begin{table}[H]
+\centering\small
+\caption{Feature ablation: same tree hyper-parameters and threshold tuning, same 5 outer folds.}
+\label{tab:ablation}
+\input{tables/ablation}
+\end{table}
+
+\subsection{Error analysis of v0.1}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{week2/fig8_error_analysis.png}
+\caption{Decision tree, out-of-fold predictions on the development rows: (a) confusion matrix, (b) recall per failure mode
+(detected / total).}
+\label{fig:error01}
+\end{figure}
+The tree detects 221 of 271 failures and raises 28 false alarms among 7{,}729 normal operations (\cref{fig:error01}). Recall is
+98\% for HDF, 94\% for PWF and 98\% for OSF, so the tree finds 221 of the 230 deterministic failures. It detects 1 of the 36
+failures carrying a tool-wear flag, and that row also has a deterministic mode: \textbf{no tool-wear-only failure is detected}.
+L products account for 17 of the 28 false alarms, in line with their share of normal operations (4{,}633 of 7{,}729).
+
+\subsection{AutoML v0.2 comparison}
+\label{sec:v02}
+The first five Week 3 folds reproduced the Week 2 AP of B3 (0.475) and of the tree (0.869). \Cref{tab:week3} adds two repetitions
+and evaluates every model with the common cutoff rule.
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Repeated nested CV (15 outer folds). AP: mean $\pm$ SD of fold AP; Train AP: AP on the outer training rows; Gap = Train
+AP $-$ AP. Precision and recall are outer-fold means at each fold's own cutoff. The last column counts folds meeting both targets.}
+\label{tab:week3}
+\begin{adjustbox}{max width=\linewidth}\input{tables/week3}\end{adjustbox}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{week3/precision_recall.png}
+\caption{Precision--recall curves from the first outer repeat (pooled across folds). Dashed lines: inspection targets.}
+\label{fig:pr3}
+\end{figure}
+The soft vote had the highest mean AP (0.903), 0.040 above the tree on matched folds (approximate corrected 95\% interval
+[0.005, 0.074]~\cite{nadeau}), and the highest precision at the selected cutoffs (0.954). Histogram gradient boosting met both targets
+on more folds (11 vs 9), at a lower precision (0.850). CatBoost improved on the logistic baseline, but its gain over the tree was
+smaller and its interval crossed zero ([$-0.040$, 0.067]). Its small train--validation gap (0.026) is consistent with the
+regularisation of ordered boosting and with its short training (80 iterations); it overfitted less but also ranked failures less well
+than the ensembles. B3 met the recall target on average only by
+raising far more alerts (precision 0.173).
+
+\textbf{Over- and underfitting across versions.} B3 has almost no gap (0.007) and a low AP: it underfits. All tree ensembles show
+a gap of about 0.08 (training AP $\approx$ 0.98, validation $\approx$ 0.90): they fit the training rows more closely than they
+generalise, which is expected for deep trees with a minimum leaf of 4, but the validation AP is still the best of all models and is
+stable across folds (SD 0.032). Because about 15\% of failures carry no deterministic mechanism, the remaining gap is largely
+memorisation of label noise and random wear failures that cannot generalise.
+
+\subsection{Wear window, SMOTENC and sensor noise}
+\label{sec:wear}
+\label{sec:noise}
+\begin{table}[H]
+\centering\small
+\caption{Wear-only failures and false alarms in the first repeat (each development row predicted once; 33 wear-only failures), and
+robustness to sensor noise (means over 15 folds).}
+\label{tab:wear}
+\input{tables/week3_wear_noise}
+\end{table}
+The v0.1 tree missed all 33 tool-wear-only failures; the 200--240\,min range contains those 33 failures and 523 normal operations
+in the development rows. The wear indicator caught no extra wear-only failure; the paired AP difference with the plain forest was
+effectively zero ([$-0.008$, 0.008]), so we left it out. SMOTENC caught 2 of the 33 in the first repeat, at the cost of 42 false
+alarms instead of 16: 13 extra false alarms per extra failure caught, and only one wear-only failure per repeat on average. That is
+too little to recommend resampling.
+
+\textbf{Sensor noise.} We added independent zero-mean Gaussian noise to the validation inputs (standard deviation 0.2\,K per
+temperature, 20\,rpm for speed and 0.5\,Nm for torque; hypothetical levels), recomputed the physics features and kept each fitted
+model and cutoff. The vote fell from 0.903 to 0.759 AP and from 0.828 to 0.700 recall; the single tree fell further (AP 0.595).
+Even the ensembles miss the recall target under this perturbation, because the learned boundaries are sharp.
+
+\textbf{Decision for Week 4.} We took the soft vote forward as the main candidate (best ranking, highest precision, most robust AP
+under noise) and fixed the model and cutoff rule before opening the holdout.
+
+% ===================================================================================== 6
+\section{Final model and holdout evaluation (Week 4)}
+\label{sec:holdout}
+
+\subsection{Frozen configuration}
+\begin{table}[H]
+\centering\small
+\caption{Configuration frozen on the 8{,}000 development rows before the holdout was read (\code{results/week4/frozen\_model.json}).
+OOF: 3-fold out-of-fold predictions on the development rows.}
+\label{tab:frozen}
+\input{tables/frozen}
+\end{table}
+Selected on all development rows, the soft vote kept exactly the settings chosen most often in Week 3 (\cref{tab:hyper}). Its
+cutoff, 0.631, gives an out-of-fold recall of 0.804 with a precision of 0.973. What transfers from Week 3 is the rule, not the
+number: the Week 3 fold cutoffs ranged from 0.39 to 0.54. A sensitivity check on the development rows only (script 08, run after the
+freeze and without changing it) shows why: with 2, 3, 5 and 10 folds, the same rule gives cutoffs of 0.476, 0.631, 0.572 and 0.589,
+all at an out-of-fold recall of 0.80--0.81 and a precision of 0.93--0.98. The cutoff sits where a handful of failures cross the
+threshold, so its exact value depends on the fold split, while the operating point it produces is stable. B3 is frozen with the same
+rule, so its cutoff (0.579) differs from the F2-tuned 0.77 of Week 2.
+
+\subsection{Holdout results}
+\begin{table}[H]
+\centering\small
+\caption{Single evaluation on the 2{,}000 holdout rows with the frozen cutoffs. Brackets: 95\% intervals (Wilson, or
+Clopper--Pearson when $k=0$ or $k=n$; stratified bootstrap for AP and F2).}
+\label{tab:holdout}
+\begin{adjustbox}{max width=\linewidth}\input{tables/holdout_metrics}\end{adjustbox}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{week4/fig9_holdout_performance.png}
+\caption{Holdout: (a) precision--recall curves of the frozen models, with the Week 3 cross-validation curve of the vote for
+comparison; dots mark the frozen cutoffs; (b) confusion matrix of the soft vote.}
+\label{fig:holdout}
+\end{figure}
+\begin{table}[H]
+\centering\small
+\caption{Soft vote: development estimates against the holdout result.}
+\label{tab:holdoutdev}
+\begin{adjustbox}{max width=\linewidth}\input{tables/holdout_vs_dev}\end{adjustbox}
+\end{table}
+\textbf{Ranking.} The holdout AP of the soft vote, 0.906 [0.842, 0.962], is almost identical to the development estimate of 0.903
+and inside the range of the 15 Week 3 folds (\cref{tab:holdoutdev}); its precision--recall curve follows the cross-validation curve
+closely (\cref{fig:holdout}a). The selection bias of the model search was therefore small. The vote ranks failures far better than
+the baseline: the paired AP difference is $+0.466$ [0.362, 0.557].
+
+\textbf{Operating point.} At the frozen cutoff the vote raised 56 alerts, all of them real failures, and detected 56 of the 68
+failures (\cref{fig:holdout}b). Both targets are met on the point estimates. The precision target is confirmed with a wide margin
+(lower bound 0.936 against 0.50). The recall target is \emph{not} confirmed statistically: the Wilson interval [0.716, 0.896]
+includes values below 0.80. This is a limit of the sample, not only of the model: with 68 failures the interval is about
+$\pm 0.09$ wide, and confirming a recall of 0.82 above 0.80 at 95\% would take roughly 1{,}000 failures (about 30{,}000 operations).
+
+\textbf{Against the baseline.} B3 also detects 56 of 68 failures, but needs 267 alerts to do so: 211 false alarms, i.e.\ 4.8
+inspections per real failure instead of 1.0, and 133.5 alerts per 1{,}000 operations instead of 28. The two models detect 54
+failures in common and each catches two that the other misses.
+
+\subsection{Errors by failure mode and product type}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{week4/fig10_holdout_breakdown.png}
+\caption{Soft vote on the holdout: recall by failure mode and by product type, with 95\% intervals and counts.}
+\label{fig:breakdown}
+\end{figure}
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Holdout errors of the soft vote by failure mode (modes can overlap) and by product type.}
+\label{tab:breakdown}
+\begin{adjustbox}{max width=\linewidth}\input{tables/holdout_breakdown}\end{adjustbox}
+\end{table}
+The model detected \textbf{56 of the 57 failures with a deterministic mode} (HDF 29/29, PWF 12/13, OSF 16/16) and none of the 11 others:
+9 tool-wear-only failures and 2 failures with no mode flag (\cref{tab:breakdown}). Its recall of 0.824 is therefore close to the
+ceiling of 57/68 = 0.838 that a model without a wear signal can reach (\cref{sec:physics}). The missed PWF failure is a boundary
+case: its power is 9{,}067\,W, just above the 9{,}000\,W limit, and its score of 0.626 sits just below the 0.631 cutoff. Among the
+wear-only failures, the closest call (score 0.539) is an H product with 246\,min of wear and a strain of 11{,}710\,min$\cdot$Nm, above
+the L limit but below the H limit.
+
+Recall is similar across product types (L 0.816, M 0.840, H 0.800) and there is no false alarm in any type; the H estimate rests on
+5 failures only. The 4 holdout rows that carry an RNF flag without being failures raised no alert.
+
+\subsection{Calibration}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.52\linewidth]{week4/fig12_reliability.png}
+\caption{Reliability diagram of the soft vote on the holdout (10 equal-width bins, Wilson intervals, $n$ = rows per bin).}
+\label{fig:reliability}
+\end{figure}
+Unlike the class-weighted baseline, the vote combines two unweighted models, so its scores can be read as probabilities. The Brier
+score is 0.0064, against 0.0328 for a constant prediction of the 3.4\% prevalence (Brier skill score 0.80), and the predicted
+probabilities sum to 66.8 expected failures for 68 observed. The reliability diagram (\cref{fig:reliability}) shows two local
+deviations: the 28 rows predicted between 0.1 and 0.2 contained no failure, and all 57 rows above 0.6 were failures although their
+mean prediction was 0.65--0.94. The model is therefore slightly under-confident at the top, which is harmless for a ranking-based
+alert; we did not add a calibration step, because the holdout cannot be used to fit one.
+
+\subsection{Robustness to sensor noise}
+With the Week 3 noise levels applied to the holdout inputs, the frozen vote kept an AP of 0.765, a recall of 0.706 (48/68) and a
+precision of 0.857 (48/56). This matches the development result (0.759 AP, 0.700 recall): the model is precise but its recall depends
+on accurate torque, speed and temperature readings, because the failure boundaries are sharp.
+
+\subsection{Which operating parameters drive the alerts?}
+\label{sec:explain}
+To answer the second half of the research question we explain the frozen vote in the six raw physical inputs, with two
+complementary methods computed on the holdout:
+\begin{itemize}
+\item \textbf{Permutation importance}: the drop in holdout AP when one input is shuffled (30 repeats). Shuffling one input of a
+strongly correlated pair creates physically impossible operations (for example high speed with high torque), which inflates its
+importance~\cite{hooker}. As a fallback we also shuffle each correlated pair together, with one shared permutation, which keeps
+the pair's joint distribution.
+\item \textbf{Exact interventional Shapley values}~\cite{shap,janzing} of the vote's failure probability. With six inputs the
+$2^6 = 64$ coalitions can be enumerated exactly, against a background of 100 development rows, so no sampling approximation is
+needed and the method works for a vote of pipelines (TreeExplainer cannot be applied to it directly). The values of each row sum
+exactly to its predicted probability minus the background mean (0.044), which the code asserts.
+\end{itemize}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{week4/fig11_explanation.png}
+\caption{(a) Permutation importance on the holdout for each input (blue) and each correlated pair shuffled together (orange);
+(b) mean Shapley contribution of each input to the predicted failure probability, by group of holdout rows.}
+\label{fig:explain}
+\end{figure}
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Importance of the six raw inputs for the frozen soft vote on the holdout (holdout AP 0.906).}
+\label{tab:importance}
+\begin{adjustbox}{max width=\linewidth}\input{tables/importance}\end{adjustbox}
+\end{table}
+\textbf{Torque is the strongest single indicator} by both methods (AP drop 0.712, mean $|$Shapley$|$ on failures 0.298): it enters
+both the power and the strain mechanisms. The ranking of the next inputs depends on the method, which is exactly where correlation
+matters (\cref{tab:importance}). Shuffled alone, air temperature appears second (0.585), but shuffling air and process temperature
+\emph{together} costs less (0.474): a separate shuffle destroys the temperature difference that drives heat-dissipation failures, so
+part of the single-input importance measures extrapolation rather than reliance on air temperature itself. With the pairs treated as
+units, the ranking is: speed $+$ torque (0.796), thermal pair (0.474), tool wear (0.368), product type (0.036).
+
+The Shapley values by group (\cref{fig:explain}b) reproduce the physics of \cref{sec:physics} without having been told it: detected
+heat-dissipation failures are driven by air temperature ($+0.37$) and low speed ($+0.22$); power failures by torque ($+0.62$) and
+speed ($+0.20$); overstrain failures by torque ($+0.46$) and tool wear ($+0.35$), with a small product-type effect ($+0.05$) that
+matches the type-dependent overstrain limit. For the 12 missed failures, only tool wear pushes the probability up ($+0.10$ on
+average), not enough to cross the cutoff: the model sees that worn tools are riskier, but a random wear failure cannot be told apart
+from the many worn tools that do not fail (523 normal operations against 33 wear-only failures in the 200--240\,min range of the
+development rows).
+
+% ===================================================================================== 7
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Answer to the research question}
+\emph{To what extent can Machine Learning predict the failures?} On the untouched holdout, the frozen soft vote detected 82\% of
+failures with no false alarm, and its ranking quality (AP 0.906) matches the development estimate. It captures almost all failures
+produced by physical mechanisms (56/57) and none of the failures that the data generator triggers at random. The honest summary is
+therefore: \emph{the model predicts the mechanism-driven failures almost perfectly; the random tool-wear and unexplained failures,
+about 15\% of all failures, are not predictable from these inputs}.
+
+\emph{Which operating parameters are the strongest indicators?} Torque, then the combination of rotational speed and torque
+(mechanical power), then the thermal margin between process and air temperature together with low speed, then tool wear through the
+strain it produces with torque. Product type has a small effect, through the overstrain limit.
+
+\subsection{Business interpretation}
+For every 1{,}000 operations, the vote raises about 28 alerts. In the holdout every one of them was a real failure, and about 6
+failures per 1{,}000 operations were missed, most of them wear-related. The baseline would send technicians to about 134 machines
+for the same number of failures caught. For a maintenance team this is the difference between a usable alert and alarm fatigue.
+
+The missed failures call for a maintenance policy rather than a better classifier: all 43 tool-wear-only failures of the dataset
+occurred between 198 and 246\,min of wear. A scheduled tool change just before 200\,min would target exactly these failures; its
+cost (shorter tool life) would have to be weighed against the cost of a breakdown, which the dataset does not provide.
+
+\subsection{Obstacles and how we addressed them}
+\begin{table}[H]
+\centering\small
+\caption{Main obstacles met during the project and the response chosen.}
+\label{tab:obstacles}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.4cm}}
+\toprule
+Obstacle & Response & Evidence \\
+\midrule
+Class imbalance (3.4\%) & Stratified folds, AP as main metric, cutoff rule on recall and precision; SMOTENC tested & Accuracy 96.6\% for B0; SMOTENC gave no useful gain \\
+Target leakage via failure modes & Modes never inputs; assertion in \code{get\_X\_y} & Permuted-label check: AP 0.038 \\
+Preprocessing leakage & All fitted steps inside pipelines; nested CV & Same check; Week 2 folds reproduced in Week 3 \\
+Underfitting of linear models & Physics features; non-linear models & B3 AP 0.475 $\rightarrow$ tree 0.869 (\cref{tab:ablation}) \\
+Overfitting of deep trees & Ensembles; nested CV; minimum leaf size & Gap $\approx$ 0.08 but best and stable validation AP \\
+Noisy estimates (54 failures per fold) & Repeated 3$\times$5 CV; corrected intervals; single holdout pass & Holdout AP 0.906 vs CV 0.903 \\
+Invalid synthetic rows from SMOTE & SMOTENC with Type categorical; units restored & 245/1{,}661 invalid rows removed \\
+Unstable threshold & One cutoff rule, chosen on inner predictions only & 9/15 folds met both targets; holdout met both (point estimates) \\
+Correlated inputs in explanations & Grouped permutation; exact Shapley in raw units & \cref{tab:importance} \\
+Selection bias towards the holdout & Freeze with fingerprints before scoring; dry run on development rows & \code{frozen\_model.json}, SHA-256 checks \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Limitations and failure modes}
+\begin{itemize}
+\item \textbf{Synthetic data.} Three failure mechanisms are exact deterministic rules, which the physics features reproduce. On a
+real machine, boundaries would be noisy and possibly drifting; the sensor-noise check (AP 0.906 $\rightarrow$ 0.765 on the holdout)
+gives an idea of the sensitivity, but the noise levels are hypothetical.
+\item \textbf{Recall not statistically confirmed.} The point estimate (0.824) meets the target, the lower bound (0.716) does not.
+\item \textbf{Cutoff at the edge of the constraint.} The rule picks the cutoff where out-of-fold recall just reaches 0.80 (0.804 here),
+so recall on new data falls on either side of 0.80 about equally often: the vote met it in 9 of 15 Week 3 folds, and the cutoff
+value itself moves between 0.48 and 0.63 with the fold split. Above about 0.85
+recall, the precision--recall curves fall steeply (\cref{fig:holdout}a) because only wear-only failures remain, so a safety margin
+would cost precision quickly. A future rule could target a lower confidence bound of recall rather than the point estimate.
+\item \textbf{Tool-wear and unexplained failures} (about 15\% of failures) are not detected; label noise (9 failures without a mode,
+18 RNF flags without failure) bounds what any model can reach.
+\item \textbf{Small subgroups.} Per-type results for H products rest on 5 failures; their intervals are very wide.
+\item \textbf{Covariate shift.} The failure rate depends on product type and on operating conditions; a different product mix or
+sensor drift would change precision and recall, and the model should be monitored and re-validated after deployment.
+\item \textbf{Explanation caveats.} Interventional Shapley values also evaluate unusual input combinations, and permutation
+importance on 68 failures is itself noisy; both describe the model, not causal effects on the machine.
+\item \textbf{Multiple comparisons in development.} About 100 configurations were compared; the agreement between the development
+estimate and the holdout suggests a small optimism, but the comparisons of \cref{sec:devresults} remain exploratory.
+\end{itemize}
+
+% ===================================================================================== 8
+\section{Conclusion and future work}
+Starting from a linear baseline that could not represent the failure mechanisms (AP 0.475), physics-based features and tree models
+raised the development AP to 0.869 (Week 2), and a soft vote of a random forest and histogram gradient boosting to 0.903 (Week 3).
+Frozen before the holdout was opened, this model reached an AP of 0.906 on 2{,}000 new operations, with 56 of 68 failures detected and
+no false alarm, against 211 false alarms for the baseline at the same recall. It recovers the physical mechanisms of the data (torque
+and speed for power failures, the thermal margin and speed for heat-dissipation failures, torque and wear for overstrain) and misses
+the failures that occur at random.
+
+Future work, in order of expected value: (1) validate on real or noisier sensor data and measure the actual sensor error;
+(2) combine the classifier with a preventive tool-change policy for the wear window, using real maintenance costs;
+(3) choose the cutoff on a confidence bound of recall and validate it on a larger independent sample; (4) monitor
+precision, recall and the product mix after deployment to detect drift.
+
+% ===================================================================================== 9
+\section{Use of generative AI and governance}
+\label{sec:ai}
+Generative AI was used as an engineering accelerator, as allowed by the course policy, with constrained prompts that name the test,
+the assumptions to check and a fallback~\cite{ruta}. We used Claude to draft the Week 1--2 code, figures and initial report, ChatGPT to
+implement and check the Week 3 code and to revise the report and governance notes, and Claude to draft the Week 4 scripts and the
+\LaTeX{} version of this report, including its Week 4 sections. We audited every output: the prompts, the flaws we caught and the
+module ownership are documented in \code{ai\_governance/} (\code{PROMPT\_LOG.md}, \code{AI\_AUDIT.md}, \code{CONTRIBUTIONS.md}), and
+every number in this report was checked against the result files.
+
+% ===================================================================================== refs
+\clearpage
+\begin{thebibliography}{99}\small
+\setlength{\itemsep}{2pt}
+\bibitem{matzka} S.~Matzka, ``Explainable Artificial Intelligence for Predictive Maintenance Applications'', \emph{Third
+International Conference on Artificial Intelligence for Industries (AI4I)}, IEEE, 2020, pp.~69--74.
+\bibitem{uci} AI4I 2020 Predictive Maintenance Dataset, UCI Machine Learning Repository, 2020.
+\url{https://doi.org/10.24432/C5HS5C}
+\bibitem{cheng} X.~Cheng, ``A Comprehensive Study of Feature Selection Techniques in Machine Learning Models'', \emph{Insights in
+Computer, Signals and Systems}, 2024.
+\bibitem{ruta} Ruta et al., ``ChatGPT for Univariate Statistics: Validation of AI-Assisted Data Analysis in Healthcare Research'',
+\emph{Journal of Medical Internet Research}, 2025 (PMC11845875).
+\bibitem{khemani} K.~Khemani and A.~N.~Qureshi, ``AI-Driven Predictive Maintenance with Environmental Context Integration for
+Connected Vehicles: Simulation, Benchmarking, and Field Validation'', arXiv:2603.13343, 2026.
+\bibitem{abayomi} O.~O.~Abayomi, A.~E.~Kayode, O.~Oluwasanya and A.~E.~Mesioye, ``Comparative Analysis of Machine Learning Algorithms
+for Predictive Maintenance'', \emph{Methods in Science and Technology Studies}, 2(2), 2026.
+\url{https://doi.org/10.64539/MSTS.V2I2.2026.505}
+\bibitem{alnahhal} M.~Alnahhal, M.~I.~Tabash, S.~K.~Safi, M.~S.~M.~Al-Absy and Z.~Mamadiyarov, ``A Comparative Study of
+Imbalance-Handling Methods in Multiclass Predictive Maintenance'', \emph{Computation}, 14(4), 88, 2026.
+\url{https://doi.org/10.3390/computation14040088}
+\bibitem{nadeau} C.~Nadeau and Y.~Bengio, ``Inference for the Generalization Error'', \emph{Machine Learning}, 52, pp.~239--281, 2003.
+\bibitem{saito} T.~Saito and M.~Rehmsmeier, ``The Precision-Recall Plot Is More Informative than the ROC Plot When Evaluating Binary
+Classifiers on Imbalanced Datasets'', \emph{PLoS ONE}, 10(3), 2015.
+\bibitem{cawley} G.~C.~Cawley and N.~L.~C.~Talbot, ``On Over-fitting in Model Selection and Subsequent Selection Bias in Performance
+Evaluation'', \emph{Journal of Machine Learning Research}, 11, pp.~2079--2107, 2010.
+\bibitem{sklearn} F.~Pedregosa et al., ``Scikit-learn: Machine Learning in Python'', \emph{Journal of Machine Learning Research}, 12,
+pp.~2825--2830, 2011.
+\bibitem{catboost} L.~Prokhorenkova, G.~Gusev, A.~Vorobev, A.~V.~Dorogush and A.~Gulin, ``CatBoost: unbiased boosting with categorical
+features'', \emph{Advances in Neural Information Processing Systems 31 (NeurIPS)}, 2018.
+\bibitem{breiman} L.~Breiman, ``Random Forests'', \emph{Machine Learning}, 45(1), pp.~5--32, 2001.
+\bibitem{friedman} J.~H.~Friedman, ``Greedy Function Approximation: A Gradient Boosting Machine'', \emph{Annals of Statistics}, 29(5),
+pp.~1189--1232, 2001.
+\bibitem{smote} N.~V.~Chawla, K.~W.~Bowyer, L.~O.~Hall and W.~P.~Kegelmeyer, ``SMOTE: Synthetic Minority Over-sampling Technique'',
+\emph{Journal of Artificial Intelligence Research}, 16, pp.~321--357, 2002.
+\bibitem{wilson} E.~B.~Wilson, ``Probable Inference, the Law of Succession, and Statistical Inference'', \emph{Journal of the American
+Statistical Association}, 22(158), pp.~209--212, 1927.
+\bibitem{brown} L.~D.~Brown, T.~T.~Cai and A.~DasGupta, ``Interval Estimation for a Binomial Proportion'', \emph{Statistical Science},
+16(2), pp.~101--133, 2001.
+\bibitem{clopper} C.~J.~Clopper and E.~S.~Pearson, ``The Use of Confidence or Fiducial Limits Illustrated in the Case of the
+Binomial'', \emph{Biometrika}, 26(4), pp.~404--413, 1934.
+\bibitem{efron} B.~Efron and R.~J.~Tibshirani, \emph{An Introduction to the Bootstrap}, Chapman \& Hall, 1993.
+\bibitem{hooker} G.~Hooker, L.~Mentch and S.~Zhou, ``Unrestricted Permutation Forces Extrapolation: Variable Importance Requires at
+Least One More Model, or There Is No Free Variable Importance'', \emph{Statistics and Computing}, 31, 82, 2021.
+\bibitem{shap} S.~M.~Lundberg and S.-I.~Lee, ``A Unified Approach to Interpreting Model Predictions'', \emph{Advances in Neural
+Information Processing Systems 30 (NeurIPS)}, 2017.
+\bibitem{janzing} D.~Janzing, L.~Minorics and P.~Bl\"obaum, ``Feature Relevance Quantification in Explainable AI: A Causal Problem'',
+\emph{Proceedings of AISTATS}, PMLR 108, pp.~2907--2916, 2020.
+\end{thebibliography}
+
+% ===================================================================================== appendix
+\appendix
+\section{Reproducibility}
+\label{app:repro}
+\textbf{Repository.} The archive is also available at \url{https://github.com/romain-caillet/Group_09_DS_Project}.
+
+\textbf{Environment.} CPython 3.12 with the pinned versions of \code{requirements.txt} (scikit-learn 1.8.0, numpy 2.3.5, pandas 2.2.3,
+imbalanced-learn 0.14.2, catboost 1.2.10). A single seed (42) drives the split, the folds, the models, the bootstrap and the
+permutations. All paths are relative to the archive root.
+
+\begin{table}[H]
+\centering\small
+\caption{Scripts (run from the archive root, in this order). Scripts 01 to 07 also have an executed \code{.ipynb} version.}
+\label{tab:scripts}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.2cm}}
+\toprule
+Script (owner) & Role and outputs & Run time \\
+\midrule
+\code{01\_eda} (R.~Caillet) & Quality checks, statistics, figures 1--4 $\rightarrow$ \code{results/week2}, \code{figures/week2} & seconds \\
+\code{02\_baseline} (L.~Chaumont) & Baselines B0--B3, curves, permutation check & about 1 min \\
+\code{03\_automl\_v01} (R.~Caillet; error analysis L.~Chaumont) & AutoML v0.1, ablation, error analysis & about 4 min \\
+\code{04\_automl\_v02} (both) & Repeated nested CV of the Week 3 models $\rightarrow$ \code{results/week3} & about 3 min (2 jobs) \\
+\code{05\_week3\_figures} (L.~Chaumont) & Week 3 summary and figure & seconds \\
+\code{06\_freeze\_model} (R.~Caillet) & Freeze on development rows $\rightarrow$ \code{results/week4/frozen\_model.json} & seconds \\
+\code{07\_final\_holdout} (L.~Chaumont) & Single holdout evaluation, explanations $\rightarrow$ \code{results/week4}, \code{figures/week4} & about 1 min \\
+\code{08\_cutoff\_sensitivity} (R.~Caillet) & Cutoff rule with 2/3/5/10 folds, development rows only & seconds \\
+\code{make\_tables.py} (in \code{report/latex/}; L.~Chaumont) & Report tables from the result files & seconds \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Reproduction check (Week 4).} In a clean environment built from \code{requirements.txt}, we re-ran scripts 01 to 05. The Week 3
+summary, paired intervals and selected parameters were reproduced byte for byte, and fold metrics differed by less than
+$10^{-12}$. In Week 2, all outputs were reproduced except the polynomial logistic regression of AutoML v0.1, whose fold APs moved by
+up to 0.003 (mean 0.643 in both runs), a floating-point difference between machines in the optimiser; no reported value changes at
+the precision shown in this report.
+Rerunning script 06 verifies the freeze instead of overwriting it, and rerunning script 07 reproduces every holdout output.
+
+\end{document}
