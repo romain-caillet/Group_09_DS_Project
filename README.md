@@ -38,6 +38,7 @@ MPLBACKEND=Agg python notebooks/05_week3_figures.py
 python notebooks/06_freeze_model.py         # freeze on development rows (verifies, never overwrites)
 MPLBACKEND=Agg python notebooks/07_final_holdout.py   # single holdout evaluation and explanations
 python notebooks/08_cutoff_sensitivity.py   # cutoff rule with 2/3/5/10 folds, development rows only
+python notebooks/09_rules_baseline.py       # published generating rules vs the frozen vote on the holdout (comparison only)
 
 # Report
 python report/latex/make_tables.py
@@ -46,12 +47,12 @@ cd report/latex && latexmk -pdf Report_Group_09.tex
 
 The scripts also run from inside `notebooks/`. The `.ipynb` files are the executed versions of scripts 01 to 07.
 
-Reproduction check (Week 4, clean environment from `requirements.txt`): the Week 3 summary, paired intervals and parameters are reproduced byte for byte. In Week 2 every output is reproduced except the polynomial logistic regression of AutoML v0.1, whose fold average precision moves by up to 0.003 between machines (floating-point differences in the optimiser); no value reported in the report changes.
+Reproduction check (Week 4, clean environment from `requirements.txt`): the Week 3 summary, paired intervals and parameters are reproduced identically at the stored precision. In Week 2 every output is reproduced except the polynomial logistic regression of AutoML v0.1, whose fold average precision moves by up to 0.003 between machines (floating-point differences in the optimiser); no value reported in the report changes.
 
 ## Week 4 protocol
 
 1. `06_freeze_model.py` selects the Random Forest and histogram gradient boosting settings on the 8,000 development rows, builds their soft vote, picks the alert cutoff (highest precision with out-of-fold recall >= 0.80) and refits. It writes `results/week4/frozen_model.json` (settings, cutoff, SHA-256 of the model file and of the development and holdout indices) and `frozen_models.joblib`. If the JSON already exists, the script recomputes the freeze and checks that it matches, without overwriting.
-2. `07_final_holdout.py` checks the fingerprints, scores the frozen soft vote and the pre-declared B3 baseline once on the 2,000 holdout rows with their frozen cutoffs (no refit, no cutoff change), and writes metrics with Wilson / Clopper-Pearson and stratified bootstrap intervals, error breakdowns, calibration, a sensor-noise check, permutation importance and exact Shapley values. The model was frozen at 09:41 UTC and the holdout first scored at 09:49 UTC on 9 December 2026 (`holdout_summary.json`); rerunning reproduces every output. `--dry-run` runs the same code on development rows only.
+2. `07_final_holdout.py` checks the fingerprints, scores the frozen soft vote and the pre-declared B3 baseline once on the 2,000 holdout rows with their frozen cutoffs (no refit, no cutoff change), and writes metrics with Wilson / Clopper-Pearson and stratified bootstrap intervals, error breakdowns, calibration, a sensor-noise check, permutation importance and exact Shapley values. The model was frozen at 09:41 UTC and the holdout first scored at 09:49 UTC on 9 December 2026 (`holdout_summary.json`); rerunning reproduces the same metrics, predictions and figures (only the run timestamp and run time change). `--dry-run` runs the same code on development rows only.
 
 Holdout result of the final model: AP 0.906 [0.842, 0.962], recall 56/68 = 0.824 [0.716, 0.896], precision 56/56 = 1.000 [0.936, 1.000], no false alarm among 1,932 normal operations.
 
